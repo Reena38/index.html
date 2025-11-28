@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Run Python: Factorial (Exact Code)</title>
+  <style>body{font-family:system-ui,Arial;padding:18px;background:#f6f8fa}pre{background:#fff;border-radius:6px;padding:12px;overflow:auto;font-family:monospace}</style>
+</head>
+<body>
+  <h2>Exact Python code — run in browser (Pyodide)</h2>
+  <p>The textarea below contains your <strong>exact</strong> Python code. Click <em>Run</em> to execute it and see output.</p>
+
+  <textarea id="code" rows="18" style="width:100%;font-family:monospace;">
+def calculate_factorial(n):
+    """Calculates the factorial of a non-negative integer n."""
+    if n == 0 or n == 1:
+        return 1
+    else:
+        # Use a loop to multiply numbers from 1 up to n
+        result = 1
+        for i in range(1, n + 1):
+            result *= i
+        return result
+
+# Get user input
+try:
+    number = int(input("Enter a non-negative integer: "))
+    if number < 0:
+        print("Factorial is not defined for negative numbers.")
+    else:
+        # Call the function and print the result
+        fact_result = calculate_factorial(number)
+        print(f"The factorial of {number} is {fact_result}")
+except ValueError:
+    print("Invalid input. Please enter a whole number.")
+  </textarea>
+
+  <div style="margin-top:8px">
+    <button id="run">Run</button>
+    <button id="download">Download .py</button>
+  </div>
+
+  <h3>Output</h3>
+  <pre id="output">(output will appear here)</pre>
+
+  <script>
+    // Load Pyodide from CDN
+    async function loadPyodideAndPackages(){
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js';
+      document.head.appendChild(script);
+      await new Promise(resolve=>script.onload=resolve);
+      window.pyodide = await loadPyodide();
+    }
+
+    let pyLoaded = false;
+    loadPyodideAndPackages().then(()=>{pyLoaded=true});
+
+    document.getElementById('run').addEventListener('click', async ()=>{
+      const out = document.getElementById('output');
+      out.textContent = 'Running...';
+      if(!pyLoaded){ out.textContent = 'Pyodide loading — please wait a few seconds and try again.'; return }
+      const code = document.getElementById('code').value;
+      // Capture Python's input() calls by providing a simple prompt using window.prompt
+      const input_fn = `
+import js
+def _input(prompt=''):
+    return js.prompt(prompt) or ''
+import builtins
+builtins.input = _input
+`;
+      try{
+        const result = await window.pyodide.runPythonAsync(input_fn + '
+' + code);
+        // If the code prints, Pyodide already sent it to stdout; but we'll retrieve sys.stdout
+        const stdout = window.pyodide.runPython(import sys; sys.stdout.getvalue() if hasattr(sys.stdout,'getvalue') else '');
+        out.textContent = stdout || '(no output)';
+      }catch(err){
+        out.textContent = err;
+      }
+    });
+
+    document.getElementById('download').addEventListener('click', ()=>{
+      const blob = new Blob([document.getElementById('code').value],{type:'text/x-python'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'factorial.py';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+    });
+  </script>
+</body>
+</html>
